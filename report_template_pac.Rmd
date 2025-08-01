@@ -1,0 +1,708 @@
+---
+title: ""
+author: ""
+date: ""
+output:
+  pdf_document:
+    toc: false
+    number_sections: false
+classoption:
+  - a4paper
+  - 12pt
+header-includes:
+  - \usepackage{float}
+params:
+  id_paciente: NULL       
+  tablas: NULL            
+---
+
+```{r portada, echo=FALSE, out.width='0.8\\textwidth', fig.align='center'}
+knitr::include_graphics("www/biota_logo.png")
+```
+
+```{r titulo, echo=FALSE, results='asis'}
+cat("\\begin{center}\n")
+cat("\\vspace*{3cm}\n")                          # espacio superior
+cat("\\LARGE\\textbf{Informe de la Composición del Microbioma de la Piel}\n\n")
+cat("\\vspace*{1cm}\n")
+cat("\\LARGE\\textbf{Paciente ID – ", params$id_paciente, "\\\\[2cm]\n}")
+cat("\\vspace*{7cm}\n")
+cat("\\large\\textbf{BIOTALIFE SKIN}\n\n")
+cat("\\normalsize Fecha de descarga: ",format(Sys.Date(), "%d de %B de %Y", locale = "es_ES.UTF-8"),"\n")
+cat("\\vspace*{1cm}\n")
+cat("\\end{center}\n")
+```
+
+```{r pagebreak, echo=FALSE, results='asis'}
+cat("\\newpage\n")
+```
+
+```{r toc, echo=FALSE, results='asis'}
+cat("\\renewcommand{\\contentsname}{Que podes encontrar en este informe:}\n")
+cat("\\tableofcontents\n")
+```
+
+```{r pagebreak1, echo=FALSE, results='asis'}
+cat("\\newpage\n")
+```
+
+```{r setup, include=FALSE}
+# ========================
+# Opciones globales knitr
+# ========================
+knitr::opts_chunk$set(
+  echo    = FALSE,  # no mostrar código
+  warning = FALSE,
+  message = FALSE
+  #fig.width  = 6,
+  #fig.height = 4
+)
+
+library(dplyr)
+library(knitr)
+library(kableExtra)  # para estilo de tablas
+
+# Acceso a tus datos:
+# 'params$tablas' es exactamente la lista que pasaremos desde Shiny
+meta_df    <- params$tablas$metadata    %>% filter(id == params$id_paciente)
+paciente_df<- params$tablas$pacientes   %>% filter(id == params$id_paciente)
+```
+
+## 1. ¿Qué es el microbioma y por qué es importante para la salud de tu piel?
+
+El microbioma de la piel es una comunidad compleja de microorganismos, compuesta por bacterias, hongos y virus, que viven en su superficie. Estos microorganismos cumplen funciones importantes: proteger la piel de agentes dañinos, mantener la hidratación y el equilibrio del pH, y fortalecer el sistema inmunológico. Factores como la edad, el sexo, la dieta y el estilo de vida pueden influir en la composición del microbioma. Mantenerlo equilibrado es esencial para una piel sana, ya que su desequilibrio puede contribuir a problemas como el acné, la dermatitis atópica, la rosácea y el envejecimiento prematuro.
+
+## 2. ¿Cómo interpretar tus resultados?
+
+En este informe, se analiza la variabilidad y cantidad de microorganismos que componen el microbioma de tu piel. Se evalúan en diferentes niveles taxonómicos (filo, clase, orden, familia, género y especie) y se clasifica según su presencia en comparación con una base de datos de referencia de piel saludable de Biotalife Skin. Es importante destacar que un valor fuera del rango no significa necesariamente un problema de salud, ya que el microbioma puede variar por factores temporales como cambios en el entorno, uso de productos cosméticos o consumo de medicamentos.
+
+## 3. ¿En qué consiste nuestro estudio?
+
+Este estudio utiliza tecnología de secuenciación de nueva generación (NGS) de Illumina para analizar el ADN de los microorganismos presentes en una muestra de la piel obtenida mediante un hisopado estéril. La secuenciación permite identificarlos con precisión, brindando una visión detallada de la composición del microbioma.
+
+## 4. Descargo de responsabilidad
+
+Cada parámetro evaluado se clasifica como ‘Bajo’, ‘Equilibrado’ o ‘Alto’ utilizando un algoritmo desarrollado por nuestro equipo. Además, identificamos ciertas especies que pueden actuar como indicadores de la edad de la piel, lo que nos permite predecir si el microbioma corresponde a tu edad biológica. Es importante tener en cuenta que estos resultados son informativos, no es un diagnóstico médico ni reemplaza a una consulta médica.
+
+```{r pagebreak7, echo=FALSE, results='asis'}
+cat("\\newpage\n")
+```
+
+## 5. Información del Paciente
+
+### 5.1 Datos Demográficos y Clínica
+
+```{r datos-demograficos, echo=FALSE, results='asis'}
+
+  info <- tibble(
+  Campo = c("Sexo", "Edad (años)", "Peso (kg)", "Altura (cm)",
+            "Fecha de Cita", "Rango Etario"),
+  Valor = c(
+    paciente_df$sexo,
+    meta_df$edad,
+    paste0(meta_df$peso, " kg"),
+    paste0(meta_df$altura, " cm"),
+    as.character(paciente_df$fecha_cita),
+    paciente_df$rango_etario
+  )
+)
+#cat("\\large\n")
+info %>%
+  kable(
+    align     = c("l", "r"),                # Campo izq, Valor cent.
+    col.names = c("Campo", "Valor")         # encabezados
+  ) %>%
+  kable_styling(full_width = FALSE, position = "left") %>%
+  row_spec(0, bold = TRUE)                 # fila de encabezados en negrita
+cat("\\normalsize\n")
+```
+
+### 5.2 Historia Clínica
+
+```{r historia-clinica, echo=FALSE, results='asis'}
+  historia <- tibble(
+  Campo = c("Antecedentes", "¿Cuál enfermedad?", "Bajo tratamiento",
+            "¿Cuál tratamiento?", "Frecuencia tratamiento"),
+  Valor = c(
+    ifelse(meta_df$antecedente_enfermedad == 1, "Sí", "No"),
+    ifelse(is.na(meta_df$cual_enfermedad), "-", meta_df$cual_enfermedad),
+    ifelse(meta_df$tratamiento_medico == 1, "Sí", "No"),
+    ifelse(is.na(meta_df$cual_tratamiento_medico), "-", meta_df$cual_tratamiento_medico),
+    ifelse(is.na(meta_df$frecuencia_tratamiento_medico), "-", meta_df$frecuencia_tratamiento_medico)
+  )
+)
+#cat("\\large\n")
+
+# Generamos la tabla base
+kt <- historia %>%
+  kable(
+    align     = c("l", "l"),              # Campo a la izquierda, Valor centrado
+    col.names = c("Campo", "Valor"),
+    booktabs  = TRUE,
+    escape    = FALSE
+  ) %>%
+  kable_styling(
+    full_width   = FALSE,
+    position     = "left"
+  ) %>%
+  row_spec(0, bold = TRUE)
+
+max_len <- max(nchar(historia$Valor), na.rm = TRUE)
+if (max_len > 40) {
+  kt <- kt %>% column_spec(2, width = "12cm")
+}
+
+# Imprimimos la tabla
+kt
+
+# Volvemos al tamaño normal
+cat("\\normalsize\n")
+```
+
+### 5.3 Cuidados de Piel
+
+```{r cuidados-piel, echo=FALSE, results='asis'}
+
+  cuidados <- tibble(
+  Campo = c("Tipo de Piel", "¿Cuándo limpia cara?", "¿Con qué limpia?",
+            "Aplicación protector solar", "Uso de maquillaje"),
+  Valor = c(
+    meta_df$tipo_de_piel,
+    meta_df$cuando_limpia_cara,
+    meta_df$con_que_limpia_cara,
+    meta_df$aplicacion_protector_solar,
+    meta_df$cuando_maquillaje
+  )
+)
+#cat("\\large\n")
+cuidados %>%
+  kable(
+    align     = c("l", "l"),                # Campo izq, Valor cent.
+    col.names = c("Campo", "Valor")         # encabezados
+  ) %>%
+  kable_styling(full_width = FALSE, position = "left") %>%
+  row_spec(0, bold = TRUE)                 # fila de encabezados en negrita
+cat("\\normalsize\n")
+```
+
+```{r pagebreak2, echo=FALSE, results='asis'}
+cat("\\newpage\n")
+```
+
+## 6. Descripción de la Composición de tu Microbioma
+
+Tu microbioma es único, como tu huella digital. En esta sección, detallaremos la variabilidad de microorganismos, destacando los grupos más abundantes. Se mostrarán índices que van del 0 al 1, presentando resultados más altos en microbiomas más equilibrados, lo que contribuye a mantener una piel saludable.
+
+### 6.1 Índice de Variabilidad
+
+```{r variabilidad-section, fig.cap="Índice de Variabilidad", echo=FALSE, fig.width=6, fig.height=2, fig.align='center', results='asis', out.width='12cm'}
+
+# 1) Calculamos el indicador de variabilidad
+res_var <- indicador_variabilidad_db(
+  id     = params$id_paciente,
+  tablas = params$tablas
+)
+
+# 2) Mostramos el mensaje interpretativo
+message_text <- res_var$mensaje_cantidades %>%
+  gsub("</?p>", "", .) %>%         # quita <p> y </p>
+  gsub("^#+\\s*", "", .)           # quita cualquier “## ” al inicio
+# cat por párrafos
+cat(message_text, sep = "\n\n")
+
+# 3) Imprimimos el gráfico de variabilidad
+print(res_var$bar_plot)
+```
+
+### 6.2 Índice de Cantidad
+
+```{r score-cantidad-section, fig.cap="Índice de Cantidad", echo=FALSE, fig.width=6, fig.height=2, fig.align='center', results='asis', out.width='12cm'}
+res_score <- indicador_cantidad_db(
+  id     = params$id_paciente,
+  tablas = params$tablas
+)
+
+# Mensaje interpretativo
+cat(res_score[[1]], sep = "\n\n")
+
+# Gráfico del indicador de Tipo de Piel
+print(res_score[[3]])
+```
+
+### 6.3 Perfil Taxonómico
+
+A continuación, se detallan los perfiles de microorganismos más abundantes de tu piel.En estos gráficos se observa la cantidad de Filos, Géneros y Especies más abundantes de tu muestra en comparación con el rango de referencia de la plataforma de Biotalife Skin.
+
+```{r filo-plot, fig.cap="Filos – Top 3 vs Referencia", fig.width=2, fig.height=4, fig.align='center'}
+library(dplyr)
+library(ggplot2)
+library(RColorBrewer)
+
+# Top 3 filos del paciente
+df3 <- params$tablas$abundance_filo %>%
+  filter(id == params$id_paciente) %>%
+  arrange(desc(abundancia_filo)) %>%
+  slice_head(n = 3)
+# Rango etario
+patient_range <- paciente_df$rango_etario
+# Referencia Q1/Q3
+ref_stats <- params$tablas$filo_rango_etario %>%
+  filter(rango_etario == patient_range, filo %in% df3$filo)
+# Preparar datos con texto para etiquetas
+df_left <- df3 %>%
+  transmute(
+    filo,
+    Grupo = "Muestra",
+    value = abundancia_filo,
+    text  = as.character(round(abundancia_filo, 0))
+  )
+df_right <- ref_stats %>%
+  transmute(
+    filo,
+    Grupo = "Referencia",
+    value = media,
+    text  = paste0(round(q1, 0), " – ", round(q3, 0))
+  )
+df_plot <- bind_rows(df_left, df_right) %>%
+  mutate(filo = factor(filo, levels = df_left$filo))
+pal <- (brewer.pal(3, "Purples"))
+
+# Gráfico con etiquetas internas
+ggplot(df_plot, aes(x = Grupo, y = value, fill = filo)) +
+  geom_col(position = "stack") +
+  geom_text(aes(label = text),
+            position = position_stack(vjust = 0.5),
+            size     = 3,
+            color    = "black") +
+  scale_fill_manual(values = pal, name = NULL) +
+  scale_y_continuous(
+    breaks = seq(10, 100, by = 10),
+    limits = c(0, 100),
+    expand = c(0, 0)
+  ) +
+  labs(
+    title = "Filo",
+    x     = NULL,
+    y     = "Abundancia (%)"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title       = element_text(hjust = 0.5, face = "bold"),
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x      = element_text(face = "bold"),
+    legend.position  = "bottom",
+    legend.direction = "vertical",
+    legend.title     = element_blank()
+  )
+```
+
+```{r genero-plot, fig.cap="Géneros – Top 3 vs Referencia", fig.width=2, fig.height=4, fig.align='center'}
+library(dplyr)
+library(ggplot2)
+library(RColorBrewer)
+
+# Top 3 géneros del paciente
+df3 <- params$tablas$abundance_genero %>%
+  filter(id == params$id_paciente, !grepl("virus", genero, ignore.case = TRUE)) %>%
+  arrange(desc(abundancia_genero)) %>%
+  slice_head(n = 3)
+# Rango etario
+patient_range <- paciente_df$rango_etario
+# Referencia Q1/Q3
+ref_stats <- params$tablas$genus_rango_etario %>%
+  filter(rango_etario == patient_range, genero %in% df3$genero)
+# Preparar datos con texto para etiquetas
+df_left <- df3 %>%
+  transmute(
+    genero = genero,
+    Grupo   = "Muestra",
+    value   = abundancia_genero,
+    text    = as.character(round(abundancia_genero, 0))
+  )
+df_right <- ref_stats %>%
+  transmute(
+    genero = genero,
+    Grupo   = "Referencia",
+    value   = media,
+    text    = paste0(round(q1, 0), " – ", round(q3, 0))
+  )
+df_plot <- bind_rows(df_left, df_right) %>%
+  mutate(genero = factor(genero, levels = df_left$genero))
+pal <- (brewer.pal(3, "Blues"))
+
+# Gráfico con etiquetas internas
+ggplot(df_plot, aes(x = Grupo, y = value, fill = genero)) +
+  geom_col(position = "stack") +
+  geom_text(aes(label = text),
+            position = position_stack(vjust = 0.5),
+            size     = 3,
+            color    = "black") +
+  scale_fill_manual(values = pal, name = NULL) +
+  scale_y_continuous(
+    breaks = seq(10, 100, by = 10),
+    limits = c(0, 100),
+    expand = c(0, 0)
+  ) +
+  labs(
+    title = "Géneros",
+    x     = NULL,
+    y     = "Abundancia (%)"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title       = element_text(hjust = 0.5, face = "bold"),
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x      = element_text(face = "bold"),
+    legend.position  = "bottom",
+    legend.direction = "vertical",
+    legend.title     = element_blank()
+  )
+```
+
+```{r especie-plot, fig.cap="Especies – Top 3 vs Referencia", fig.width=2, fig.height=4,  fig.align='center'}
+library(dplyr)
+library(ggplot2)
+library(RColorBrewer)
+
+# Top 3 especies del paciente
+df3 <- params$tablas$abundance_species %>%
+  filter(id == params$id_paciente, !grepl("virus", specie, ignore.case = TRUE)) %>%
+  arrange(desc(abundancia_relativa)) %>%
+  slice_head(n = 3)
+# Rango etario
+patient_range <- paciente_df$rango_etario
+# Referencia Q1/Q3
+ref_stats <- params$tablas$species_rango_etario %>%
+  filter(rango_etario == patient_range, specie %in% df3$specie)
+# Preparar datos con texto para etiquetas
+df_left <- df3 %>%
+  transmute(
+    specie = specie,
+    Grupo   = "Muestra",
+    value   = abundancia_relativa,
+    text    = as.character(round(abundancia_relativa, 0))
+  )
+df_right <- ref_stats %>%
+  transmute(
+    specie = specie,
+    Grupo   = "Referencia",
+    value   = media,
+    text    = paste0(round(q1, 0), " – ", round(q3, 0))
+  )
+df_plot <- bind_rows(df_left, df_right) %>%
+  mutate(specie = factor(specie, levels = df_left$specie))
+pal <- (brewer.pal(3, "Greens"))
+
+# Gráfico con etiquetas internas
+ggplot(df_plot, aes(x = Grupo, y = value, fill = specie)) +
+  geom_col(position = "stack") +
+  geom_text(aes(label = text),
+            position = position_stack(vjust = 0.5),
+            size     = 3,
+            color    = "black") +
+  scale_fill_manual(values = pal, name = NULL) +
+  scale_y_continuous(
+    breaks = seq(10, 100, by = 10),
+    limits = c(0, 100),
+    expand = c(0, 0)
+  ) +
+  labs(
+    title = "Especies",
+    x     = NULL,
+    y     = "Abundancia (%)"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title       = element_text(hjust = 0.5, face = "bold"),
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.text.x      = element_text(face = "bold"),
+    legend.position  = "bottom",
+    legend.direction = "vertical",
+    legend.title     = element_blank()
+  )
+```
+
+```{r pagebreak3, echo=FALSE, results='asis'}
+cat("\\newpage\n")
+```
+
+## 7. Vías Metabólicas y Clasificaciones
+
+```{r pathways-setup, include=FALSE}
+# 0) Llamada única a la función que calcula todo el indicador de vías
+res_pathways <- indicador_pathways_db(
+  id     = params$id_paciente,
+  tablas = params$tablas
+)
+```
+
+### 7.1 Relacionadas con el Envejecimiento
+
+```{r pathways-aging, echo=FALSE, results='asis'}
+# 1) Mensaje
+cat(res_pathways$mensaje_ageing, sep = "\n\n")
+
+# 2) Preparo la tabla y escapo '_' en la columna 'Clasificación'
+df_ageing <- res_pathways$ageing_related %>%
+  mutate(
+    `Clasificación` = gsub("_", "\\\\_", `Clasificación`),
+    Estado          = case_when(
+      grepl("Equilibrado", Estado) ~ "Equilibrado",
+      grepl("Alto",        Estado) ~ "\\textbf{Alto}",
+      TRUE                         ~ "\\textbf{Bajo}"
+    ),
+    Paciente   = round(Paciente,   2),
+    Referencia = round(Referencia, 2)
+  ) %>%
+  select(`Clasificación`, Paciente, Referencia, Estado)
+
+# 3) Pinto la tabla SIN fila de nombres (row names) para que coincida col.names
+df_ageing %>%
+  kable(
+    format    = "latex",
+    booktabs  = TRUE,
+    escape    = FALSE,
+    row.names = FALSE,       # ← Evita que kable inserte una columna extra de row names
+    align     = c("l", "r", "r", "c"),
+    col.names = c("Clasificación", "Paciente", "Referencia", "Estado")
+  ) %>%
+  kable_styling(
+    full_width    = FALSE,
+    position      = "center",
+    latex_options = c("hold_position")
+  ) %>%
+  row_spec(0, bold = TRUE)
+```
+
+### 7.2 Relacionadas con el Anti Envejecimiento
+
+```{r pathways-antiaging-mensaje, echo=FALSE, results='asis'}
+# 1) Mensaje interpretativo para Anti-Aging-Related
+cat(res_pathways$mensaje_antiaging, sep = "\n\n")
+```
+
+```{r pathways-antiaging-tabla, echo=FALSE}
+# 2) Preparo la tabla y escapo '_' en la columna 'Clasificación'
+df_antiaging <- res_pathways$antiaging_related %>%
+  mutate(
+    `Clasificación` = gsub("_", "\\\\_", `Clasificación`),
+    Estado          = case_when(
+      grepl("Equilibrado", Estado) ~ "Equilibrado",
+      grepl("Alto",        Estado) ~ "\\textbf{Alto}",
+      TRUE                         ~ "\\textbf{Bajo}"
+    ),
+    Paciente   = round(Paciente,   2),
+    Referencia = round(Referencia, 2)
+  ) %>%
+  select(`Clasificación`, Paciente, Referencia, Estado)
+# 3) Pinto la tabla SIN fila de nombres (rownames)
+df_antiaging %>%
+  kable(
+    format    = "latex",
+    booktabs  = TRUE,
+    escape    = FALSE,
+    row.names = FALSE,        # evita columna extra de índices
+    align     = c("l", "r", "r", "c"),
+    col.names = c("Clasificación", "Paciente", "Referencia", "Estado")
+  ) %>%
+  kable_styling(
+    full_width    = FALSE,
+    position      = "center",
+    latex_options = c("hold_position")
+  ) %>%
+  row_spec(0, bold = TRUE)
+```
+
+<!-- ```{r pagebreak4, echo=FALSE, results='asis'} -->
+
+<!-- cat("\\newpage\n") -->
+
+<!-- ``` -->
+
+## 8. Factores de Riesgo
+
+```{r virus-text, echo=FALSE, results='asis'}
+# 1) Llamada a la función que calcula todo el indicador de virus
+res_virus <- indicador_virus_db(id = params$id_paciente, tablas = params$tablas)
+
+# 2) Mensaje interpretativo (HTML) → limpio etiquetas y encabezados Markdown sobrantes
+message_text <- res_virus$mensajeVirus %>%
+  gsub("</?p>", "", .) %>%         # quita <p> y </p>
+  gsub("^#+\\s*", "", .)           # quita cualquier “## ” al inicio
+
+# 3) Imprimo el texto ya en Markdown crudo (negritas, bullets, saltos de línea)
+cat(message_text, sep = "\n\n")
+```
+
+```{r virus-table-plot, echo=FALSE, fig.cap="Indicador de Virus", fig.width=6, fig.height=2, fig.align='center', fig.show='hold', out.width='12cm'}
+# 4) Recalculo res_virus (cada chunk corre en su propio entorno)
+res_virus <- indicador_virus_db(id = params$id_paciente, tablas = params$tablas)
+
+# 7) Finalmente, imprimo el gráfico de presencia de virus
+print(res_virus$plotVirus)
+```
+
+<!-- ```{r pagebreak5, echo=FALSE, results='asis'} -->
+
+<!-- cat("\\newpage\n") -->
+
+<!-- ``` -->
+
+## 9. Envejecimiento de la Piel
+
+```{r envejecimiento-section, fig.cap="Índice de Envejecimiento", echo=FALSE, fig.width=5, fig.height=2, fig.align='center', results='asis', out.width='12cm'}
+res_index <- indicador_rango_etario_db(
+  id     = params$id_paciente,
+  tablas = params$tablas
+)
+
+# Mensaje principal
+cat(res_index$mensaje, sep = "\n\n")
+
+# Mensaje secundario
+cat(res_index$sub_mensaje, sep = "\n\n")
+
+# Gráfico del índice
+print(res_index$barra_plot)
+```
+
+## 10. Rasgos de la Piel
+
+```{r tipo-piel-section, fig.cap="Indicador Tipo de Piel", echo=FALSE, fig.width=5, fig.height=2, fig.align='center', results='asis', out.width='12cm'}
+res_piel <- indicador_tipodepiel_db(
+  id     = params$id_paciente,
+  tablas = params$tablas
+)
+
+# Mensaje interpretativo
+cat(res_piel[[2]], sep = "\n\n")
+
+# Gráfico del indicador de Tipo de Piel
+print(res_piel[[3]])
+```
+
+<!-- ```{r pagebreak6, echo=FALSE, results='asis'} -->
+
+<!-- cat("\\newpage\n") -->
+
+<!-- ``` -->
+
+## 11. Devolución Personalizada
+
+```{r devolución, echo=FALSE, results='asis'}
+cat(res_var$dev_cantidades, sep = "\n")
+cat(res_score[[2]], sep = "\n")
+cat(res_index$dev_edad, sep = "\n")
+cat(res_piel[[4]], sep = "\n")
+cat(res_virus$dev_virus, sep = "\n")
+
+```
+
+## 12. Recomendaciones
+
+```{r recos-section, echo=FALSE, results='asis'}
+recos <- recomendaciones_generales(
+  id     = params$id_paciente,
+  tablas = params$tablas
+)
+
+md_indices <- recos$mensaje_indices %>%
+  gsub("<span style='font-weight:bold;'>", "**", .) %>%
+  gsub("</span>", "**", .) %>%
+  gsub("<em>", "*", .) %>%
+  gsub("</em>", "*", .) %>%
+  gsub("<u>", "__", .) %>%
+  gsub("</u>", "__", .) %>%
+  gsub("<br\\s*/?>", "\n\n", .)
+md_envejecimiento <- recos$mensaje_envejecimiento %>%
+  gsub("<span style='font-weight:bold;'>", "**", .) %>%
+  gsub("</span>", "**", .) %>%
+  gsub("<em>", "*", .) %>%
+  gsub("</em>", "*", .) %>%
+  gsub("<u>", "__", .) %>%
+  gsub("</u>", "__", .) %>%
+  gsub("<br\\s*/?>", "\n\n", .)
+md_piel <- recos$mensaje_piel %>%
+  gsub("<span style='font-weight:bold;'>", "**", .) %>%
+  gsub("</span>", "**", .) %>%
+  gsub("<em>", "*", .) %>%
+  gsub("</em>", "*", .) %>%
+  gsub("<u>", "__", .) %>%
+  gsub("</u>", "__", .) %>%
+  gsub("<br\\s*/?>", "\n\n", .)
+md_pathways <- recos$reco_pathways %>%
+  gsub("<span style='font-weight:bold;'>", "**", .) %>%
+  gsub("</span>", "**", .) %>%
+  gsub("<em>", "*", .) %>%
+  gsub("</em>", "*", .) %>%
+  gsub("<u>", "__", .) %>%
+  gsub("</u>", "__", .) %>%
+  gsub("<br/>", "\n\n", .)
+
+# 3) Imprimimos cada bloque ya en Markdown
+cat(md_indices, sep = "\n\n")
+cat("\n\n")
+cat(md_envejecimiento, sep = "\n\n")
+cat("\n\n")
+cat(md_piel, sep = "\n\n")
+cat("\n\n")
+cat(md_pathways, sep = "\n\n")
+cat("\n\n")
+```
+
+## 13. Comentarios finales
+
+**¡Gracias por haber participado en el estudio de Biotalife Skin!**
+
+Tu colaboración nos ayuda a comprender el microbioma de la piel.
+
+Seguimos trabajando en desarrollar soluciones personalizadas para tu bienestar. Mantenete atenta/o a nuestras redes sociales para conocer los avances. Continúa cuidando de tu piel y recordá que cada pequeño cambio puede marcar una gran diferencia en tu salud.
+
+```{r pagebreak6, echo=FALSE, results='asis'}
+cat("\\newpage\n")
+```
+
+## Contacto y Referencias
+
+Si querés conocer más sobre los resultados de tu estudio, te recomendamos consultar a un dermatólogo o podés agendar una sesión con alguno de nuestros especialistas para una orientación personalizada.
+
+contacto\@biotalifeskin.com
+
+```{=latex}
+\bigskip
+```
+
+www.biotalifeskin.com
+
+```{=latex}
+\bigskip
+```
+
+[Redes sociales:]{.underline}
+
+```{=latex}
+\bigskip
+```
+
+www.linkedin.com/company/biotalife
+
+```{=latex}
+\bigskip
+```
+
+www.instagram.com/biotalife
+
+```{=latex}
+\bigskip
+```
+
+[Referencias Bibliográficas:]{.underline}
+
+-   Kim, HJ., Oh, H.N., Park, T. *et al.* *Aged related human skin microbiome and mycobiome in Korean women*. *Sci Rep* 12, 2351 (2022). <https://doi.org/10.1038/s41598-022-06189-5>
+
+-   Tao, R., Wan, Z., Li, R.-Y., & Wang, R.-J. (2023). *Integrated skin microbiome-metabolome analysis reveals altered bacterial community composition and metabolites in psoriasis.* International Journal of Dermatology and Venereology, 6(4), 181–188.<https://doi.org/10.1097/JD9.0000000000000350>
+
+-   Garlet, A., Andre-Frei, V., Del Bene, N., Cameron, H. J., Samuga, A., Rawat, V., Ternes, P., & Leoty-Okombi, S. (2024). *Facial Skin Microbiome Composition and Functional Shift with Aging.* *Microorganisms*, *12*(5), 1021. <https://doi.org/10.3390/microorganisms12051021>
